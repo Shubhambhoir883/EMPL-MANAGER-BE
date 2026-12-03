@@ -1,2 +1,27 @@
+@baseUrl = http://localhost:5000
+
 ### Day 1: Health Check
-GET http://localhost:5000/
+
+
+
+
+GET {{baseUrl}}/
+
+### Day 2: Register Account
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Test User",
+  "email": "test@example.com",
+  "password": "password123"
+}
+
+### Day 2: Login Account
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "test@example.com",
+  "password": "password123"
+}
