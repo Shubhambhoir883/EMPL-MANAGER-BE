@@ -15,7 +15,7 @@ export class UsersService {
     email: string;
     password: string;
   }): Promise<UserDocument> {
-    const normalizedEmail = userData.email.toLowerCase();
+    const normalizedEmail = userData.email.trim().toLowerCase();
     const existing = await this.userModel
       .findOne({ email: normalizedEmail })
       .exec();
@@ -35,7 +35,7 @@ export class UsersService {
     email: string,
     includePassword = false,
   ): Promise<UserDocument | null> {
-    const query = this.userModel.findOne({ email: email.toLowerCase() });
+    const query = this.userModel.findOne({ email: email.trim().toLowerCase() });
     if (includePassword) {
       query.select('+password');
     }

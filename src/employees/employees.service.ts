@@ -26,7 +26,7 @@ export class EmployeesService {
     createDto: CreateEmployeeDto,
   ): Promise<EmployeeDocument> {
     const ownerId = new Types.ObjectId(userId);
-    const normalizedEmail = createDto.email.toLowerCase();
+    const normalizedEmail = createDto.email.trim().toLowerCase();
 
     const existing = await this.employeeModel
       .findOne({ owner: ownerId, email: normalizedEmail })
@@ -125,7 +125,7 @@ export class EmployeesService {
     const employeeId = new Types.ObjectId(id);
 
     if (updateDto.email) {
-      const normalizedEmail = updateDto.email.toLowerCase();
+      const normalizedEmail = updateDto.email.trim().toLowerCase();
       const duplicate = await this.employeeModel
         .findOne({
           _id: { $ne: employeeId },
@@ -144,7 +144,7 @@ export class EmployeesService {
     const updatePayload: Record<string, unknown> = {};
     if (updateDto.firstName !== undefined) updatePayload.firstName = updateDto.firstName;
     if (updateDto.lastName !== undefined) updatePayload.lastName = updateDto.lastName;
-    if (updateDto.email !== undefined) updatePayload.email = updateDto.email.toLowerCase();
+    if (updateDto.email !== undefined) updatePayload.email = updateDto.email.trim().toLowerCase();
     if (updateDto.phone !== undefined) updatePayload.phone = updateDto.phone;
     if (updateDto.department !== undefined) updatePayload.department = updateDto.department;
     if (updateDto.designation !== undefined) updatePayload.designation = updateDto.designation;

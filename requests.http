@@ -1,5 +1,6 @@
 @baseUrl = http://localhost:5000
 @authToken = {{login.response.body.accessToken}}
+@user2Token = {{loginUser2.response.body.accessToken}}
 @employeeId = {{createEmployee.response.body._id}}
 
 ### Day 1: Health Check
@@ -76,3 +77,56 @@ Authorization: Bearer {{authToken}}
 ### Day 4-5: Delete Employee
 DELETE {{baseUrl}}/employees/{{employeeId}}
 Authorization: Bearer {{authToken}}
+
+### =====================================================
+### Day 7: Edge Cases & Multi-Account Isolation Tests
+### =====================================================
+
+### Day 7: Register Second User (User 2)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Second User",
+  "email": "user2@example.com",
+  "password": "password123"
+}
+
+### Day 7: Login Second User
+# @name loginUser2
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "user2@example.com",
+  "password": "password123"
+}
+
+### Day 7: Isolation Check (User 2 tries to view User 1's employee -> Expect 404)
+GET {{baseUrl}}/employees/{{employeeId}}
+Authorization: Bearer {{user2Token}}
+
+### Day 7: Compound Index Check (User 2 creates employee with same email as User 1 -> Expect 201)
+POST {{baseUrl}}/employees
+Content-Type: application/json
+Authorization: Bearer {{user2Token}}
+
+{
+  "firstName": "Alice",
+  "lastName": "Smith",
+  "email": "alice.smith@company.com",
+  "phone": "+1-555-0200",
+  "department": "Engineering",
+  "designation": "Software Engineer",
+  "salary": 85000,
+  "joiningDate": "2024-01-15",
+  "status": "active"
+}
+
+### Day 7: Invalid ObjectId Check (-> Expect 400 Bad Request)
+GET {{baseUrl}}/employees/not-a-valid-id
+Authorization: Bearer {{authToken}}
+
+### Day 7: Unauthenticated Access Check (-> Expect 401 Unauthorized)
+GET {{baseUrl}}/employees
+
