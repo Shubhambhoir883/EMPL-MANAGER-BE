@@ -1,13 +1,12 @@
 @baseUrl = http://localhost:5000
+@authToken = {{login.response.body.accessToken}}
+@employeeId = {{createEmployee.response.body._id}}
 
 ### Day 1: Health Check
-
-
-
-
 GET {{baseUrl}}/
 
 ### Day 2: Register Account
+# @name register
 POST {{baseUrl}}/auth/register
 Content-Type: application/json
 
@@ -18,6 +17,7 @@ Content-Type: application/json
 }
 
 ### Day 2: Login Account
+# @name login
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
@@ -25,3 +25,50 @@ Content-Type: application/json
   "email": "test@example.com",
   "password": "password123"
 }
+
+### Day 3: Get Current Authenticated User (/auth/me)
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{authToken}}
+
+### Day 3: Logout (Clear httpOnly cookie)
+POST {{baseUrl}}/auth/logout
+
+### Day 4-5: Create Employee
+# @name createEmployee
+POST {{baseUrl}}/employees
+Content-Type: application/json
+Authorization: Bearer {{authToken}}
+
+{
+  "firstName": "Alice",
+  "lastName": "Smith",
+  "email": "alice.smith@company.com",
+  "phone": "+1-555-0199",
+  "department": "Engineering",
+  "designation": "Software Engineer",
+  "salary": 85000,
+  "joiningDate": "2024-01-15",
+  "status": "active"
+}
+
+### Day 4-5: List My Employees
+GET {{baseUrl}}/employees
+Authorization: Bearer {{authToken}}
+
+### Day 4-5: Get Employee by ID
+GET {{baseUrl}}/employees/{{employeeId}}
+Authorization: Bearer {{authToken}}
+
+### Day 4-5: Update Employee
+PATCH {{baseUrl}}/employees/{{employeeId}}
+Content-Type: application/json
+Authorization: Bearer {{authToken}}
+
+{
+  "designation": "Senior Software Engineer",
+  "salary": 98000
+}
+
+### Day 4-5: Delete Employee
+DELETE {{baseUrl}}/employees/{{employeeId}}
+Authorization: Bearer {{authToken}}
