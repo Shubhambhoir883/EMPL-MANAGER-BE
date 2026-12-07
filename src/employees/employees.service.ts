@@ -6,8 +6,13 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { CreateEmployeeDto } from './dto/create-employee.dto.js';
+import { QueryEmployeeDto } from './dto/query-employee.dto.js';
 import { UpdateEmployeeDto } from './dto/update-employee.dto.js';
 import { Employee, EmployeeDocument } from './employee.schema.js';
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 @Injectable()
 export class EmployeesService {
@@ -49,12 +54,51 @@ export class EmployeesService {
     return employee.save();
   }
 
-  async findAll(userId: string): Promise<EmployeeDocument[]> {
+  async findAll(userId: string, query: QueryEmployeeDto = {}) {
     const ownerId = new Types.ObjectId(userId);
-    return this.employeeModel
-      .find({ owner: ownerId })
-      .sort({ createdAt: -1 })
-      .exec();
+    const filter: Record<string, unknown> = { owner: ownerId };
+
+    if (query.department?.trim()) {
+      filter.department = {
+        $regex: new RegExp(`^${escapeRegex(query.department.trim())}$`, 'i'),
+      };
+    }
+
+    if (query.status) {
+      filter.status = query.status;
+    }
+
+    if (query.search?.trim()) {
+      const searchPattern = new RegExp(escapeRegex(query.search.trim()), 'i');
+      filter.$or = [
+        { firstName: searchPattern },
+        { lastName: searchPattern },
+        { email: searchPattern },
+        { designation: searchPattern },
+      ];
+    }
+
+    const page = query.page && query.page > 0 ? query.page : 1;
+    const limit = query.limit && query.limit > 0 ? query.limit : 10;
+    const skip = (page - 1) * limit;
+
+    const [data, total] = await Promise.all([
+      this.employeeModel
+        .find(filter)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .exec(),
+      this.employeeModel.countDocuments(filter).exec(),
+    ]);
+
+    return {
+      data,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
   }
 
   async findOne(userId: string, id: string): Promise<EmployeeDocument> {

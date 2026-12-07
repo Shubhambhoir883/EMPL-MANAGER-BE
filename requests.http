@@ -51,8 +51,12 @@ Authorization: Bearer {{authToken}}
   "status": "active"
 }
 
-### Day 4-5: List My Employees
-GET {{baseUrl}}/employees
+### Day 4-6: List My Employees (with optional search, filter, pagination)
+GET {{baseUrl}}/employees?page=1&limit=10
+Authorization: Bearer {{authToken}}
+
+### Day 6: Search & Filter Employees
+GET {{baseUrl}}/employees?search=alice&department=Engineering&status=active&page=1&limit=5
 Authorization: Bearer {{authToken}}
 
 ### Day 4-5: Get Employee by ID
