@@ -1,126 +1,212 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Employee Manager — Backend (NestJS API)
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+REST API for a multi-tenant employee directory. Each user account manages its own employees; all employee queries are scoped to the logged-in account.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+**Stack:** NestJS 12 (ESM) · MongoDB + Mongoose · Passport JWT (httpOnly cookie or Bearer token) · class-validator · Swagger · Vitest
 
-## Description
+The frontend lives in the sibling repo [`EMPL-MANAGER-FE`](../EMPL-MANAGER-FE).
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+---
 
-## Project setup
+## Quick start
 
 ```bash
-$ npm install
+# 1. Install dependencies
+npm install
+
+# 2. Create your env file
+cp .env.example .env        # PowerShell: Copy-Item .env.example .env
+
+# 3. Make sure MongoDB is running (local install or Docker)
+docker run -d --name empl-mongo -p 27017:27017 mongo:7
+
+# 4. Load demo data (optional, recommended)
+npm run seed
+
+# 5. Start the API in watch mode
+npm run start:dev
 ```
 
-## Compile and run the project
+- API: http://localhost:5000
+- Swagger UI: http://localhost:5000/api/docs
 
-```bash
-# development
-$ npm run start
+## Environment variables
 
-# watch mode
-$ npm run start:dev
+Defined in `.env` (loaded by `@nestjs/config`). See [`.env.example`](.env.example).
 
-# production mode
-$ npm run start:prod
+| Variable         | Default                                          | Purpose                                                                 |
+| ---------------- | ------------------------------------------------ | ----------------------------------------------------------------------- |
+| `PORT`           | `5000`                                           | HTTP port the API listens on                                            |
+| `MONGODB_URI`    | `mongodb://localhost:27017/employee-management`  | MongoDB connection string                                               |
+| `JWT_SECRET`     | dev-only fallback                                | Secret used to sign JWTs. **Always set a strong value outside dev.**    |
+| `JWT_EXPIRES_IN` | `1d`                                             | JWT lifetime (e.g. `15m`, `12h`, `1d`)                                  |
+| `FRONTEND_URL`   | `http://localhost:3000`                          | Allowed CORS origin (credentials enabled, so this must be exact)        |
+| `NODE_ENV`       | —                                                | When `production`, the auth cookie is set with `Secure`                 |
+
+## Scripts
+
+| Command                 | What it does                                                         |
+| ----------------------- | -------------------------------------------------------------------- |
+| `npm run start:dev`     | Start in watch mode                                                  |
+| `npm run start`         | Start once (no watch)                                                |
+| `npm run build`         | Compile to `dist/`                                                   |
+| `npm run start:prod`    | Run the compiled build (`node dist/main`)                            |
+| `npm run seed`          | Create/refresh demo accounts and employees (see below)              |
+| `npm run seed:clear`    | Remove the demo accounts and their employees                         |
+| `npm test`              | Unit tests (Vitest)                                                  |
+| `npm run test:e2e`      | E2E tests in `test/`                                                 |
+| `npm run test:cov`      | Unit tests with coverage                                             |
+| `npm run lint`          | Lint with oxlint                                                     |
+| `npm run format`        | Format with Prettier                                                 |
+
+## Demo data
+
+`npm run seed` connects using `MONGODB_URI` from `.env` and creates two accounts:
+
+| Email               | Password      | Employees                         |
+| ------------------- | ------------- | --------------------------------- |
+| `demo@example.com`  | `password123` | 40 across all 8 departments       |
+| `demo2@example.com` | `password123` | 5 (same emails as demo's first 5) |
+
+Details:
+
+- It only touches these two accounts. Other users and their data are left alone.
+- It is safe to re-run. Each run resets the demo passwords and replaces the demo employees.
+- `npm run seed -- --count=100` changes how many employees the primary account gets (0–1000).
+- The data is deterministic: every run creates the same people, with ~80% active, salaries scaled by department, and joining dates spread over the last 5 years.
+- The second account reuses some employee emails from the first. This shows that the unique index applies per account and that each account sees only its own records.
+
+You don't need the API running to seed; the script writes to MongoDB directly. The app builds its indexes the next time it starts.
+
+## Manual API testing
+
+[`requests.http`](requests.http) contains a ready-made request sequence (VS Code REST Client / JetBrains HTTP client), including multi-account isolation and edge-case checks. Swagger at `/api/docs` also supports "Authorize" with a Bearer token.
+
+---
+
+## API reference
+
+All responses are JSON. Error responses share one shape (see [Errors](#errors)).
+
+### Auth — `/auth`
+
+| Method | Path             | Auth | Body                          | Notes                                                    |
+| ------ | ---------------- | ---- | ----------------------------- | -------------------------------------------------------- |
+| POST   | `/auth/register` | —    | `{ name, email, password }`   | `201`. Sets `access_token` cookie. `409` if email taken. |
+| POST   | `/auth/login`    | —    | `{ email, password }`         | `200`. Sets `access_token` cookie. `401` on bad creds.   |
+| POST   | `/auth/logout`   | —    | —                             | Clears the cookie.                                       |
+| GET    | `/auth/me`       | ✔    | —                             | `{ id, name, email }` of the current user.               |
+
+Register/login response:
+
+```json
+{
+  "user": { "id": "665f…", "name": "Demo Admin", "email": "demo@example.com", "createdAt": "…" },
+  "accessToken": "eyJhbGciOi…"
+}
 ```
 
-## Run tests
+Validation: `email` must be a valid email; `password` must be at least 6 characters on register.
 
-```bash
-# unit tests
-$ npm run test
+### Employees — `/employees` (all routes require auth)
 
-# e2e tests
-$ npm run test:e2e
+| Method | Path              | Body / Query                 | Notes                                                       |
+| ------ | ----------------- | ---------------------------- | ----------------------------------------------------------- |
+| POST   | `/employees`      | `CreateEmployeeDto`          | `201`. `409` if the email already exists in this account.   |
+| GET    | `/employees`      | `page, limit, search, department, status` | Paginated list, newest first.                  |
+| GET    | `/employees/:id`  | —                            | `400` invalid ObjectId, `404` not found / not yours.        |
+| PATCH  | `/employees/:id`  | Any subset of the create fields | Partial update. Same `400/404/409` rules.                |
+| DELETE | `/employees/:id`  | —                            | `{ "message": "Employee deleted successfully" }`            |
 
-# test coverage
-$ npm run test:cov
+**Employee fields**
+
+| Field         | Type                       | Rules                                   |
+| ------------- | -------------------------- | --------------------------------------- |
+| `firstName`   | string                     | required                                |
+| `lastName`    | string                     | required                                |
+| `email`       | string                     | valid email, unique **per account**, stored lowercased |
+| `phone`       | string                     | required                                |
+| `department`  | string                     | required                                |
+| `designation` | string                     | required                                |
+| `salary`      | number                     | ≥ 0                                     |
+| `joiningDate` | ISO date string            | e.g. `2024-01-15`                       |
+| `status`      | `"active"` \| `"inactive"` | optional, defaults to `active`          |
+
+**List query parameters**
+
+| Param        | Default | Behaviour                                                                 |
+| ------------ | ------- | ------------------------------------------------------------------------- |
+| `page`       | `1`     | ≥ 1                                                                       |
+| `limit`      | `10`    | 1–100                                                                     |
+| `search`     | —       | Case-insensitive substring match on firstName, lastName, email, designation |
+| `department` | —       | Case-insensitive **exact** match                                          |
+| `status`     | —       | `active` or `inactive`                                                    |
+
+List response:
+
+```json
+{ "data": [ /* Employee */ ], "total": 40, "page": 1, "limit": 10, "totalPages": 4 }
 ```
 
-## Deployment
+### Errors
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+Every error passes through the global `HttpExceptionFilter` and has this shape:
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+```json
+{
+  "statusCode": 400,
+  "error": "Bad Request",
+  "message": ["Salary cannot be negative"],
+  "timestamp": "2026-12-08T10:00:00.000Z",
+  "path": "/employees"
+}
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+`message` is a string, or an array of strings for validation errors. The filter also maps MongoDB duplicate-key errors (`11000`) to `409`, and Mongoose `ValidationError`/`CastError` to `400`.
 
-## Observability
+---
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
+## Architecture
 
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-This project is already instrumented. To connect it, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
-
-```bash
-$ npx @nestjs/observe link
+```
+src/
+├── main.ts                 # Bootstrap: cookie-parser, CORS, ValidationPipe, exception filter, Swagger
+├── app.module.ts           # Root module: ConfigModule (global), MongooseModule, feature modules
+├── auth/
+│   ├── auth.controller.ts  # register / login / logout / me; sets the httpOnly cookie
+│   ├── auth.service.ts     # bcrypt hashing + JWT signing
+│   ├── jwt.strategy.ts     # Reads JWT from cookie first, then Authorization header
+│   ├── jwt-auth.guard.ts
+│   └── dto/
+├── users/                  # User schema + service (exported to AuthModule; no HTTP routes)
+├── employees/
+│   ├── employees.controller.ts  # Guarded with JwtAuthGuard at class level
+│   ├── employees.service.ts     # Every query filters by owner = current user id
+│   ├── employee.schema.ts       # Compound unique index { owner, email }
+│   └── dto/
+└── common/
+    ├── decorators/current-user.decorator.ts  # @CurrentUser() / @CurrentUser('id')
+    ├── filters/http-exception.filter.ts      # Uniform error shape
+    └── pipes/parse-object-id.pipe.ts         # 400 on malformed :id
+scripts/
+├── seed.js                 # Demo data loader
+└── patch-cmd-shims.js      # postinstall: fixes Windows .cmd shims for paths containing '&'
 ```
 
-It writes the app key and secret into `.env` and makes every `nest start` script (`start`, `start:dev`, `start:debug`) load it. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
+### Request flow
 
-Or do it by hand: create an application and an API key at [observe.nestjs.com](https://observe.nestjs.com), and set the pair as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment the app runs in.
+1. **Auth.** On register/login, `AuthService` signs a JWT with `{ sub: userId, email }`. The controller returns the token in the body and also sets it as an `httpOnly`, `SameSite=Lax` cookie named `access_token`, which lasts 1 day.
+2. **Authenticated requests.** `JwtStrategy` takes the token from the `access_token` cookie, or from `Authorization: Bearer …` if there is no cookie. It verifies the token, then loads the user to confirm they still exist. The user is attached as `req.user = { id, name, email }`.
+3. **Tenant scoping.** Controllers pass `@CurrentUser('id')` to the service. Every employee query includes `owner: userId`. As a result, an employee that belongs to another account returns **404**, not 403, so the API does not reveal which IDs exist.
+4. **Validation.** The global `ValidationPipe` (`whitelist: true, transform: true`) strips unknown fields and converts query strings to numbers. You cannot set `owner` through the API.
 
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
+### Data model
 
-## Resources
+- **users**: `name`, `email` (unique, lowercased), `password` (bcrypt hash, `select: false`), `createdAt`.
+- **employees**: the fields above, plus `owner` (ObjectId → users, indexed), `createdAt`, and `updatedAt`. A compound unique index on `{ owner, email }` lets two accounts store the same employee email.
 
-Check out a few resources that may come in handy when working with NestJS:
+### Deployment notes
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+- Set a strong `JWT_SECRET` and `NODE_ENV=production`. In production the cookie is `Secure`, so it needs HTTPS.
+- The cookie is `SameSite=Lax`. That works when the frontend and API are on the same site, such as `localhost:3000` → `localhost:5000`, or `app.example.com` → `api.example.com`. If they are on entirely different domains, you would need `SameSite=None; Secure`, or have the frontend proxy API calls.
+- `FRONTEND_URL` must exactly match the frontend origin, because CORS runs with `credentials: true`.
